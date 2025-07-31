@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blueprint Editor</title>
+    <!--
+      The editor uses ReactFlow to display and edit blueprint graphs.  It will
+      connect to the Rust backend running on localhost:3030 via relative
+      requests.  In production you might serve both front‑ and back‑end from
+      the same domain using a reverse proxy.
+    -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

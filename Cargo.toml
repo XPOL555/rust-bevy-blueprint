@@ -1,0 +1,42 @@
+[package]
+name = "blueprint_system"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Bevy provides the game engine and ECS. We use it to trigger systems on start
+# up and on every frame. Version 0.12 is the current stable release as of late
+# 2024. Using a semver requirement here makes it easy to update when a new
+# version is released.
+bevy = { version = "0.12" }
+
+# Serde and serde_json are used to deserialize the blueprint graphs exported
+# from the ReactFlow editor. The derive feature lets us auto‑implement
+# Serialize/Deserialize on our enums and structs.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Warp is a lightweight async web framework we use to host the web editor and
+# receive blueprint submissions from the browser. It runs atop tokio.
+warp = "0.3"
+tokio = { version = "1", features = ["full"] }
+
+# Logging crates to provide runtime logs. Users can extend this with env
+# loggers if desired. The simple_logger crate makes it easy to initialize
+# logging.
+log = "0.4"
+simple_logger = "2.0"
+
+# UUIDs are used to assign unique identifiers to blueprint nodes. This crate
+# supports generation of random and stable UUIDs.
+uuid = { version = "1", features = ["v4", "serde", "macro-diagnostics"] }
+
+# Anyhow is used to simplify error handling in asynchronous code and the VM.
+anyhow = "1.0"
+
+# This small crate provides a macro to declare static strings at compile time.
+once_cell = "1.18"
+
+# We use this to spawn a thread to host the web server separate from Bevy's
+# main thread. Mpsc channels in std provide communication between the server
+# thread and the ECS world.
