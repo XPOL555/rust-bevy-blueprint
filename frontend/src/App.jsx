@@ -1,14 +1,6 @@
-import React, { useCallback } from 'react';
-import ReactFlow, {
-  addEdge,
-  useNodesState,
-  useEdgesState,
-  Controls,
-  Background,
-  Handle,
-  Position,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
+import React, { useCallback, useEffect } from 'react';
+import { ReactFlow, addEdge, useNodesState, useEdgesState, Controls, Background, Handle, Position, applyNodeChanges } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 import { v4 as uuidv4 } from 'uuid';
 
 // Custom node component for event nodes such as Begin Play and Event Tick.
@@ -39,11 +31,16 @@ const PrintLogNode = ({ data, id }) => {
         style={{ width: '100%', border: '1px solid #ccc', borderRadius: 3, padding: 4 }}
       />
       <Handle type="target" position={Position.Left} id="input" style={{ background: '#555' }} />
+      <Handle type="source" position={Position.Right} id="output" style={{ background: '#555' }} />
     </div>
   );
 };
 
-const nodeTypes = { event: EventNode, printLog: PrintLogNode };
+const nodeTypes = {
+    event_begin_play: EventNode,
+    event_tick: EventNode,
+    print_log: PrintLogNode,
+};
 
 function App() {
   // Initial nodes: two fixed events.  The ids correspond to the names
@@ -51,21 +48,27 @@ function App() {
   const initialNodes = [
     {
       id: 'event_begin_play',
-      type: 'event',
+      type: 'event_begin_play',
       data: { label: 'Begin Play' },
       position: { x: 50, y: 50 },
       draggable: false,
     },
     {
       id: 'event_tick',
-      type: 'event',
+      type: 'event_tick',
       data: { label: 'Event Tick' },
       position: { x: 50, y: 200 },
       draggable: false,
     },
   ];
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [nodes, setNodes] = useNodesState(initialNodes);
+  const onNodesChange = useCallback(
+    (changes) => {
+      setNodes((nds) => applyNodeChanges(changes, nds));
+    },
+    [setNodes]
+  );
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
   // Update a PrintLog node's message when the input changes.  We store
@@ -87,7 +90,7 @@ function App() {
   );
 
   const onConnect = useCallback(
-    (params) => setEdges((eds) => addEdge(params, eds)),
+    (params) => setEdges((eds) => addEdge({ ...params, markerEnd: { type: 'arrowclosed' } }, eds)),
     [setEdges],
   );
 
@@ -98,7 +101,7 @@ function App() {
     setNodes((nds) =>
       nds.concat({
         id,
-        type: 'printLog',
+        type: 'print_log',
         data: { message: 'Hello, world!', onChange: updateMessage },
         position: { x: 300, y: 100 + nds.length * 70 },
       }),
@@ -106,28 +109,22 @@ function App() {
   };
 
   // Serialize the current graph into the format expected by the Rust backend
-  // and POST it to the /blueprint endpoint.
+  // and POST it to the /graph endpoint.
   const saveBlueprint = () => {
     const serialized = {
       nodes: nodes.map((node) => {
-        if (node.type === 'event') {
-          // Map the id to the specific event type string used by the backend
-          return {
-            id: node.id,
-            type: node.id === 'event_begin_play' ? 'event_begin_play' : 'event_tick',
-          };
-        } else if (node.type === 'printLog') {
-          return {
-            id: node.id,
-            type: 'print_log',
-            message: node.data.message,
-          };
+        const { id, type, data, position } = node;
+        if (type === 'event_begin_play' || type === 'event_tick') {
+          return { id, type, position };
+        } else if (type === 'print_log') {
+          return { id, type, message: data.message, position };
         }
-        return { id: node.id, type: node.type };
+        return { id, type, position }; // Should not happen with current node types
       }),
       edges: edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target })),
     };
-    fetch('/blueprint', {
+
+    fetch('/api/graph', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(serialized),
@@ -144,6 +141,36 @@ function App() {
         alert('Error posting blueprint');
       });
   };
+
+  // Load the last saved blueprint from the server on initial component mount.
+  useEffect(() => {
+    fetch('/api/graph')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.nodes && data.nodes.length > 0) {
+            const loadedNodes = data.nodes.map(n => {
+                let position = n.position;
+                if (!position) {
+                    // Provide a default position if not present (e.g., for old saved blueprints)
+                    if (n.id === 'event_begin_play') {
+                        position = { x: 50, y: 50 };
+                    } else if (n.id === 'event_tick') {
+                        position = { x: 50, y: 200 };
+                    } else {
+                        position = { x: 300, y: 100 }; // Generic default for other nodes like print_log
+                    }
+                }
+                if (n.type === 'print_log') {
+                    return { ...n, data: { ...n.data, message: n.message, onChange: updateMessage }, position };
+                }
+                return { ...n, data: { ...n.data, label: n.type === 'event_begin_play' ? 'Begin Play' : 'Event Tick' }, position };
+            });
+          setNodes(loadedNodes);
+          setEdges(data.edges ? data.edges.map(edge => ({ ...edge, markerEnd: { type: 'arrowclosed' } })) : []);
+        }
+      })
+      .catch((err) => console.error('Failed to load initial graph:', err));
+  }, [setNodes, setEdges]);
 
   return (
     <div style={{ height: '100vh' }}>

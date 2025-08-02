@@ -1,0 +1,61 @@
+{
+  "nodes": [
+    {
+      "id": "event_begin_play",
+      "type": "event_begin_play",
+      "position": {
+        "x": 50.0,
+        "y": 50.0
+      }
+    },
+    {
+      "id": "event_tick",
+      "type": "event_tick",
+      "position": {
+        "x": 50.0,
+        "y": 200.0
+      }
+    },
+    {
+      "id": "9df42f89-0f40-4cc3-b945-50f3ad7de3fb",
+      "type": "print_log",
+      "message": "Hello, begin 1",
+      "position": {
+        "x": 225.5,
+        "y": 31.0
+      }
+    },
+    {
+      "id": "95b42770-7b32-4dfc-9e86-dbbcaf9b4846",
+      "type": "print_log",
+      "message": "Hello, tick",
+      "position": {
+        "x": 261.0107206909872,
+        "y": 196.86098417845423
+      }
+    },
+    {
+      "id": "9c106d33-0780-4971-820b-fcca48e106bd",
+      "type": "print_log",
+      "message": "Hello, after begin and each tick",
+      "position": {
+        "x": 527.2734506499111,
+        "y": 40.35130164500296
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "xy-edge__9df42f89-0f40-4cc3-b945-50f3ad7de3fboutput-9c106d33-0780-4971-820b-fcca48e106bdinput",
+      "source": "9df42f89-0f40-4cc3-b945-50f3ad7de3fb",
+      "target": "9c106d33-0780-4971-820b-fcca48e106bd",
+      "markerEnd": null
+    },
+    {
+      "id": "xy-edge__event_begin_playoutput-9df42f89-0f40-4cc3-b945-50f3ad7de3fbinput",
+      "source": "event_begin_play",
+      "target": "9df42f89-0f40-4cc3-b945-50f3ad7de3fb",
+      "markerEnd": null
+    }
+  ]
+}

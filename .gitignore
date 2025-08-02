@@ -40,6 +40,4 @@ sketch
 /.idea/blueprint_system.iml
 /.idea/modules.xml
 /.idea/vcs.xml
-/frontend/dist/assets/index-07d7a772.css
-/frontend/dist/assets/index-8662bae8.js
-/frontend/dist/index.html
+/frontend/dist/
